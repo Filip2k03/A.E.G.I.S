@@ -9,6 +9,7 @@ final class OverlayPanel {
     private let permissions = PermissionCard()
     var onOpenAccessibility: () -> Void = {}
     var onOpenScreenRecording: () -> Void = {}
+    var onOpenMicrophone: () -> Void = {}
     var onRevealApp: () -> Void = {}
     var onRelaunch: () -> Void = {}
 
@@ -50,6 +51,7 @@ final class OverlayPanel {
         permissions.onAccess = { [weak self] in self?.onOpenAccessibility() }
         permissions.onScreen = { [weak self] in self?.onOpenScreenRecording() }
         permissions.onReveal = { [weak self] in self?.onRevealApp() }
+        permissions.onMicrophone = { [weak self] in self?.onOpenMicrophone() }
         permissions.onRelaunch = { [weak self] in self?.onRelaunch() }
     }
 
@@ -72,6 +74,10 @@ final class OverlayPanel {
     func orderFront() {
         resize()
         panel.orderFrontRegardless()
+    }
+
+    func setPermissionTitle(_ title: String) {
+        permissions.setTitle(title)
     }
 
     func setStatus(_ text: String) {
@@ -124,6 +130,7 @@ private final class PermissionCard: NSObject {
     var onAccess: () -> Void = {}
     var onScreen: () -> Void = {}
     var onReveal: () -> Void = {}
+    var onMicrophone: () -> Void = {}
     var onRelaunch: () -> Void = {}
     private let note = NSTextField(wrappingLabelWithString: "")
     private let path = NSTextField(wrappingLabelWithString: "")
@@ -170,13 +177,21 @@ private final class PermissionCard: NSObject {
         let reveal = NSButton(title: "Reveal Aegis.app in Finder", target: self, action: #selector(revealApp))
         reveal.frame = NSRect(x: 244, y: 116, width: 220, height: 28)
         reveal.bezelStyle = .rounded
+        let microphone = NSButton(title: "Open Microphone", target: self, action: #selector(openMicrophone))
+        microphone.frame = NSRect(x: 16, y: 76, width: 448, height: 28)
+        microphone.bezelStyle = .rounded
         panel.contentView?.addSubview(note)
         panel.contentView?.addSubview(caption)
         panel.contentView?.addSubview(path)
         panel.contentView?.addSubview(settings)
         panel.contentView?.addSubview(access)
         panel.contentView?.addSubview(reveal)
+        panel.contentView?.addSubview(microphone)
         panel.contentView?.addSubview(relaunchButton)
+    }
+
+    func setTitle(_ title: String) {
+        panel.title = title
     }
 
     func setRelaunchTitle(_ title: String) {
@@ -211,6 +226,7 @@ private final class PermissionCard: NSObject {
 
     @objc private func openAccess() { onAccess() }
     @objc private func openScreen() { onScreen() }
+    @objc private func openMicrophone() { onMicrophone() }
     @objc private func revealApp() { onReveal() }
     @objc private func relaunch() { onRelaunch() }
 }

@@ -37,7 +37,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func rebuildMenu() {
         refreshStatusItem()
         let menu = NSMenu()
-        for line in [model.brainLine(), model.captureLine(), model.modeLine(), model.stateLine(), model.frontLine()] {
+        for line in [model.brainLine(), model.captureLine(), model.voiceLine(), model.modeLine(), model.stateLine(), model.frontLine()] {
             let row = NSMenuItem(title: line, action: nil, keyEquivalent: "")
             row.isEnabled = false
             menu.addItem(row)
@@ -90,6 +90,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         menu.addItem(item("Open Accessibility settings", #selector(openAccessibility), ""))
         menu.addItem(item("Open Screen Recording settings", #selector(openCapture), ""))
+        menu.addItem(item("Open Speech Recognition settings", #selector(openSpeech), ""))
         if !model.captureAnnounced {
             menu.addItem(item(model.relaunchTitle(), #selector(relaunchApp), ""))
         }
@@ -166,14 +167,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func openCapture() { model.openScreenRecordingSettings() }
 
-    @objc private func openMicrophone() {
-        open(url: "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_Microphone")
-    }
-
-    private func open(url: String) {
-        guard let destination = URL(string: url) else { return }
-        NSWorkspace.shared.open(destination)
-    }
+    @objc private func openMicrophone() { model.openMicrophoneSettings() }
+    @objc private func openSpeech() { model.openSpeechSettings() }
 }
 
 private func modeTitle(_ mode: String) -> String {

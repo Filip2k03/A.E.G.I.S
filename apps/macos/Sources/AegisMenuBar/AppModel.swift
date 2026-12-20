@@ -1,6 +1,7 @@
 import AppKit
 import AVFoundation
 import Darwin
+import Speech
 
 struct RuntimeFile: Decodable {
     var host: String = "127.0.0.1"
@@ -59,6 +60,9 @@ final class AppModel {
     private var lastScale: CGFloat = 2
     /// The user opened a Privacy pane from this app during this launch.
     private var privacyPaneOpened = false
+    private var voicePaneOpened = false
+    private var talkEpoch = 0
+    private var lastVoiceGranted = false
     private var lastOverlayNote = ""
     private var stopped = false
     private var brainRetry: Timer?
@@ -88,13 +92,23 @@ final class AppModel {
             guard let self, !text.isEmpty else { return }
             self.client.send(["type": "utterance", "text": text])
         }
+        talk.onDenied = { [weak self] reason in
+            guard let self else { return }
+            self.wakeTask?.cancel()
+            self.stateLabel = "Idle"
+            self.noteVoiceBlocked(reason)
+        }
         wake.onPhrase = { [weak self] in self?.heardWake() }
+        wake.onNeedsPermission = { [weak self] reason in
+            self?.noteVoiceBlocked(reason)
+        }
         if runtime.wakeEnabled {
             setWake(true)
         }
         overlay.onOpenAccessibility = { [weak self] in self?.openAccessibilitySettings() }
         overlay.onOpenScreenRecording = { [weak self] in self?.openScreenRecordingSettings() }
         overlay.onRevealApp = { [weak self] in self?.revealRunningApp() }
+        overlay.onOpenMicrophone = { [weak self] in self?.openMicrophoneSettings() }
         overlay.onRelaunch = { [weak self] in self?.relaunch() }
         watchPermissions()
         Task { await boot() }
@@ -201,14 +215,24 @@ final class AppModel {
     private func refreshAccess() {
         let inputs = Access.trusted()
         let captures = Access.canCapture()
+        let voice = Access.voiceGranted()
+        let voiceChanged = voice != lastVoiceGranted
+        lastVoiceGranted = voice
         if captures != captureAnnounced || inputs != inputAnnounced {
             announce(forceConnect: false)
-            return
+        } else if voiceChanged {
+            showChrome(stateLabel)
+            onChange()
+        } else {
+            let note = permissionNote()
+            if note != lastOverlayNote {
+                showChrome(stateLabel)
+                onChange()
+            }
         }
-        let note = permissionNote()
-        guard note != lastOverlayNote else { return }
-        showChrome(stateLabel)
-        onChange()
+        if voiceChanged && voice && wakeArmed && !wake.isPaused {
+            wake.start(phrase: runtime.wake.isEmpty ? "hey aegis" : runtime.wake)
+        }
     }
 
     private func showChrome(_ state: String) {
@@ -229,7 +253,12 @@ final class AppModel {
     }
 
     private func updatePermissionCard() {
-        overlay.setPermissionPrompt(!captureAnnounced)
+        let voiceOff = !Access.voiceGranted()
+        let title = captureAnnounced && voiceOff
+            ? "A.E.G.I.S. Permissions · Voice off"
+            : "A.E.G.I.S. Permissions · Capture off"
+        overlay.setPermissionTitle(title)
+        overlay.setPermissionPrompt(!captureAnnounced || voiceOff)
     }
 
     func permissionHint() -> String? {
@@ -240,7 +269,15 @@ final class AppModel {
         if stateLabel == "No brain" {
             return brainFailureHint()
         }
-        guard !captureAnnounced else { return nil }
+        guard !captureAnnounced else {
+            if !Access.microphoneGranted() {
+                return "Microphone is off for this Aegis.app. Turn it on in Microphone, then click Quit and reopen."
+            }
+            if !Access.speechGranted() {
+                return "Speech Recognition is off for this Aegis.app. Turn it on, then click Quit and reopen."
+            }
+            return nil
+        }
         if grantIsReady() {
             return "Granted. Now click Quit and reopen for capture to turn on."
         }
@@ -268,15 +305,21 @@ final class AppModel {
     }
 
     private func permissionNote() -> String {
+        let path = Access.runningAppPath()
+        if captureAnnounced && !Access.microphoneGranted() {
+            return "Capture is on. Microphone is off for \(path). Click Reveal Aegis.app in Finder, then turn on Aegis in the Microphone list. Then click Quit and reopen."
+        }
+        if captureAnnounced && !Access.speechGranted() {
+            return "Capture is on. Speech Recognition is off for \(path). Turn on Aegis in Speech Recognition, then click Quit and reopen. Hey Aegis stays on this Mac and is not uploaded."
+        }
         if captureAnnounced {
-            return "Capture on."
+            return "Capture on. Say Hey Aegis, then speak. The reply is spoken back."
         }
         if grantIsReady() {
             return "Granted. Now click Quit and reopen for capture to turn on."
         }
         let access = Access.trusted()
         let screen = Access.screenGranted()
-        let path = Access.runningAppPath()
         if Access.systemAudioOnly() {
             return "Aegis has System Audio Recording Only. Add it to the main Screen Recording list and turn the switch on. Click Reveal Aegis.app in Finder, then drag the app into the main Screen Recording list (not the audio-only section) and turn the switch on. Then click Quit and reopen."
         }
@@ -329,6 +372,33 @@ final class AppModel {
         NSLog("AEGIS open screen pane \(Access.screenRecordingPaneName()) path=\(Access.runningAppPath())")
         openPrivacy("Privacy_ScreenCapture")
         showChrome(stateLabel)
+    }
+
+    func openMicrophoneSettings() {
+        voicePaneOpened = true
+        NSLog("AEGIS open microphone path=\(Access.runningAppPath()) granted=\(Access.microphoneGranted())")
+        openPrivacy("Privacy_Microphone")
+        showChrome(stateLabel)
+    }
+
+    func openSpeechSettings() {
+        voicePaneOpened = true
+        NSLog("AEGIS open speech recognition path=\(Access.runningAppPath()) granted=\(Access.speechGranted())")
+        openPrivacy("Privacy_SpeechRecognition")
+        showChrome(stateLabel)
+    }
+
+    private func noteVoiceBlocked(_ reason: String) {
+        showChrome(stateLabel)
+        overlay.setHint(String(reason.prefix(180)))
+        onChange()
+        NSApp.activate(ignoringOtherApps: true)
+        guard !voicePaneOpened else { return }
+        if !Access.microphoneGranted() {
+            openMicrophoneSettings()
+        } else if !Access.speechGranted() {
+            openSpeechSettings()
+        }
     }
 
     /// Opens Privacy & Security → Accessibility, or Screen & System Audio Recording.
@@ -422,6 +492,7 @@ final class AppModel {
 
     func heardWake() {
         beginTalk()
+        if speak { voice.speak("Yes?") }
         wakeTask?.cancel()
         wakeTask = Task { [weak self] in
             try? await Task.sleep(nanoseconds: 8_000_000_000)
@@ -438,7 +509,19 @@ final class AppModel {
             return stateLabel == "Starting" ? "Starting" : "Offline"
         }
         let name = modeTitle(mode)
-        return captureAnnounced ? "\(name) · Capture on" : "\(name) · Capture off"
+        let capture = captureAnnounced ? "Capture on" : "Capture off"
+        return "\(name) · \(capture)\(voiceMark())"
+    }
+
+    func voiceLine() -> String {
+        if !Access.microphoneGranted() { return "Voice · Microphone off" }
+        if !Access.speechGranted() { return "Voice · Speech Recognition off" }
+        return wakeArmed ? "Voice · Wake on" : "Voice · Wake off"
+    }
+
+    private func voiceMark() -> String {
+        if !Access.microphoneGranted() || !Access.speechGranted() { return " · Voice off" }
+        return wakeArmed ? " · Voice on" : ""
     }
 
     func brainLine() -> String {
@@ -479,6 +562,8 @@ final class AppModel {
     }
 
     func beginTalk() {
+        talkEpoch += 1
+        wake.suspend()
         stateLabel = "Listening"
         showChrome("Listening")
         voice.stop()
@@ -492,6 +577,13 @@ final class AppModel {
         stateLabel = "Thinking"
         showChrome("Thinking")
         onChange()
+        let epoch = talkEpoch
+        guard wakeArmed else { return }
+        Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 300_000_000)
+            guard let self, epoch == self.talkEpoch, self.wakeArmed else { return }
+            self.wake.resume()
+        }
     }
 
     func setMode(_ value: String) {

@@ -93,7 +93,7 @@ Grant Accessibility and full Screen Recording to `Aegis.app`, not to the `aegis`
 
 The menu-bar app is the only process that may announce capture or inject input. Capture stays off until that exact app has both grants. Dry-run and guide never inject. Passwords stay blocked. Escape twice stops the turn before the next action.
 
-The wake phrase “Hey Aegis” also needs Microphone and Speech Recognition for this same `Aegis.app`. Recognition stays on device. Details are in [docs/computer.md](docs/computer.md).
+The wake phrase “Hey Aegis” needs Microphone and Speech Recognition for this same `Aegis.app`. The menu-bar app listens on device, answers “Yes?”, then listens for about eight seconds and speaks the reply. Audio is not uploaded. Details are in [docs/computer.md](docs/computer.md).
 
 Dry-run and guide do not inject input. Guide still needs a screenshot to point at the right place.
 

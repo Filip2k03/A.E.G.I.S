@@ -1,8 +1,10 @@
 import AppKit
 @preconcurrency import ApplicationServices
+import AVFoundation
 import CoreGraphics
 import Darwin
 import os
+import Speech
 
 /// Accessibility control. These calls do not move the pointer and do not activate an app.
 enum Access {
@@ -51,7 +53,9 @@ enum Access {
         let access = trusted()
         let screen = screenGranted()
         let audioOnly = systemAudioOnly()
-        grantLog.log("bundle=\(bundle, privacy: .public) access=\(access, privacy: .public) screen=\(screen, privacy: .public) audioOnly=\(audioOnly, privacy: .public) path=\(path, privacy: .public)")
+        let microphone = microphoneGranted()
+        let speech = speechGranted()
+        grantLog.log("bundle=\(bundle, privacy: .public) access=\(access, privacy: .public) screen=\(screen, privacy: .public) audioOnly=\(audioOnly, privacy: .public) microphone=\(microphone, privacy: .public) speech=\(speech, privacy: .public) path=\(path, privacy: .public)")
     }
 
     static func logRunningApp() {
@@ -89,6 +93,18 @@ enum Access {
         return code == 0 && preflight
     }
 
+    static func microphoneGranted() -> Bool {
+        isRunningMenuBarApp() && AudioPermit.microphoneGranted()
+    }
+
+    static func speechGranted() -> Bool {
+        isRunningMenuBarApp() && AudioPermit.speechGranted()
+    }
+
+    static func voiceGranted() -> Bool {
+        microphoneGranted() && speechGranted()
+    }
+
     /// True when this app may record system audio and may not record the screen.
     static func systemAudioOnly() -> Bool {
         guard isRunningMenuBarApp(), !screenGranted() else { return false }
@@ -122,6 +138,8 @@ enum Access {
                 "accessibility": trusted(),
                 "screen_recording": screenGranted(),
                 "system_audio_only": systemAudioOnly(),
+                "microphone": microphoneGranted(),
+                "speech_recognition": speechGranted(),
             ]
         case "apps":
             return ["ok": true, "apps": apps(includeWindows: event["include_windows"] as? Bool ?? true)]
