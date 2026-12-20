@@ -1,0 +1,15 @@
+[package]
+name = "aegis-panel"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "A.E.G.I.S. status and settings window. The menu-bar app still owns permissions."
+
+[[bin]]
+name = "aegis-panel"
+path = "src/main.rs"
+
+[dependencies]
+eframe = { version = "0.31", default-features = false, features = ["glow", "default_fonts"] }
+serde_json = "1"

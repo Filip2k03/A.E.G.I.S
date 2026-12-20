@@ -1,0 +1,23 @@
+A.E.G.I.S.
+Advanced Executive Guidance & Intelligence System
+
+Drag A.E.G.I.S. into Applications, then open it. The mark appears in the menu bar.
+
+Two permissions are required before the app can see the screen. It does not click while mode is dry-run.
+
+1. Accessibility
+   System Settings → Privacy & Security → Accessibility
+   Turn on A.E.G.I.S.
+
+2. Screen Recording
+   System Settings → Privacy & Security → Screen Recording
+   (on newer macOS this list is named Screen & System Audio Recording)
+   Turn on A.E.G.I.S.
+
+Quit A.E.G.I.S. and open it again after changing either permission. The menu shows whether the brain is connected, whether capture is on, and the current mode.
+
+The app you enable must be this A.E.G.I.S. bundle. Grants are remembered for this signed app. An ad-hoc rebuild gets a new signature, and macOS asks again. A stable Developer ID keeps the grants across updates.
+
+The default mode is dry-run. Escape twice stops a live turn before any click. The same command is in the menu. Passwords stay blocked.
+
+The brain travels inside the app and keeps its config in ~/.aegis.

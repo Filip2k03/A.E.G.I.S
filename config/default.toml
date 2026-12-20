@@ -1,0 +1,165 @@
+# A.E.G.I.S. default configuration.
+# Copied to ~/.aegis/config.toml on first launch. API keys do not belong here.
+# Store them in the environment or the macOS Keychain (`aegis keys set XAI_API_KEY`).
+
+version = 1
+
+[agent]
+mode = "dry_run"            # dry_run | guide | background | drive
+speak_replies = true
+planner = "grok-planner"
+fast = "grok-fast"
+fallback = ["openai-fast", "anthropic-fast", "gemini-fast", "local"]
+max_steps = 8
+
+[server]
+host = "127.0.0.1"          # use 0.0.0.0 only when an iOS companion is on your tailnet
+port = 8765
+pairing_token = ""          # filled in on first launch
+
+[hotkey]
+# Control-Space is the requested default. macOS also uses it to switch input sources.
+# Change this if the system shortcut wins. Examples: "ctrl+alt+space", "ctrl+shift+space"
+push_to_talk = "ctrl+space"
+
+[capture]
+scope = "full"              # full | front_app
+private = false             # when true, screenshots are sent only to local models
+
+[voice]
+wake = "hey aegis"          # on-device command heard by the menu-bar app
+wake_enabled = true
+stt = "auto"                # auto | apple | whisper | parakeet | openai
+tts = "system"              # system | openai | elevenlabs | local
+system_voice = "Samantha"
+live = false                # hands-free realtime session (OpenAI or Gemini)
+live_provider = ""          # openai | gemini
+realtime_model = "gpt-realtime-2.1"
+gemini_live_model = "gemini-4-live"
+openai_tts_model = "gpt-4o-mini-tts"
+openai_tts_voice = "alloy"
+eleven_voice = ""
+
+[voice.whisper]
+model = "small"
+
+[voice.parakeet]
+url = "http://127.0.0.1:8080/v1/audio/transcriptions"
+
+[voice.local_tts]
+url = ""
+
+[collaborators]
+grok_model = "grok-planner"
+chatgpt_model = "openai-planner"
+codex = false
+chatgpt_desktop = false
+# Optional argv. The task is appended as the final argument. Empty disables it.
+grok_cli_command = []
+
+[models.grok-planner]
+provider = "xai"
+model = "grok-4.7"
+base_url = "https://api.x.ai/v1"
+vision = true
+api_key_env = "XAI_API_KEY"
+api_style = "responses"
+
+[models.grok-fast]
+provider = "xai"
+model = "grok-4.3"
+base_url = "https://api.x.ai/v1"
+vision = true
+api_key_env = "XAI_API_KEY"
+api_style = "responses"
+
+[models.openai-planner]
+provider = "openai"
+model = "gpt-6.1-terra"
+base_url = "https://api.openai.com/v1"
+vision = true
+api_key_env = "OPENAI_API_KEY"
+api_style = "chat"
+
+[models.openai-fast]
+provider = "openai"
+model = "gpt-6-luna"
+base_url = "https://api.openai.com/v1"
+vision = true
+api_key_env = "OPENAI_API_KEY"
+api_style = "chat"
+
+[models.anthropic-planner]
+provider = "anthropic"
+model = "claude-sonnet-5-5"
+base_url = "https://api.anthropic.com"
+vision = true
+api_key_env = "ANTHROPIC_API_KEY"
+
+[models.anthropic-fast]
+provider = "anthropic"
+model = "claude-haiku-5-5"
+base_url = "https://api.anthropic.com"
+vision = true
+api_key_env = "ANTHROPIC_API_KEY"
+
+[models.gemini-planner]
+provider = "gemini"
+model = "gemini-3.8-flash"
+base_url = "https://generativelanguage.googleapis.com/v1beta"
+vision = true
+api_key_env = "GEMINI_API_KEY"
+
+[models.gemini-fast]
+provider = "gemini"
+model = "gemini-3.5-flash-lite"
+base_url = "https://generativelanguage.googleapis.com/v1beta"
+vision = true
+api_key_env = "GEMINI_API_KEY"
+
+[models.deepseek]
+provider = "deepseek"
+model = "deepseek-chat"
+base_url = "https://api.deepseek.com"
+vision = false
+api_key_env = "DEEPSEEK_API_KEY"
+api_style = "chat"
+
+[models.openrouter]
+provider = "openrouter"
+model = "x-ai/grok-4.7"
+base_url = "https://openrouter.ai/api/v1"
+vision = true
+api_key_env = "OPENROUTER_API_KEY"
+api_style = "chat"
+
+[models.local]
+provider = "ollama"
+model = "llama3.2"
+base_url = "http://127.0.0.1:11434/v1"
+vision = false
+api_key_env = "LOCAL_API_KEY"
+api_key_optional = true
+api_style = "chat"
+
+# Point this at LM Studio, vLLM, or any other OpenAI-compatible server.
+[models.local-vision]
+provider = "openai_compatible"
+model = "llava"
+base_url = "http://127.0.0.1:1234/v1"
+vision = true
+api_key_env = "LOCAL_API_KEY"
+api_key_optional = true
+api_style = "chat"
+
+[mcp]
+# Child MCP servers stay unspawned until a tool call, then exit after idle_secs.
+idle_secs = 60
+
+# [[mcp.servers]]
+# name = "example"
+# command = "uvx"
+# args = ["some-mcp-server"]
+# transport = "stdio"
+# url = ""
+# enabled = false

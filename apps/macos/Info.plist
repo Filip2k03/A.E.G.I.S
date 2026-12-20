@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleDevelopmentRegion</key>
+  <string>en</string>
+  <key>CFBundleExecutable</key>
+  <string>Aegis</string>
+  <key>CFBundleIdentifier</key>
+  <string>city.aegis.menubar</string>
+  <key>CFBundleName</key>
+  <string>A.E.G.I.S.</string>
+  <key>CFBundleDisplayName</key>
+  <string>A.E.G.I.S.</string>
+  <key>CFBundlePackageType</key>
+  <string>APPL</string>
+  <key>CFBundleShortVersionString</key>
+  <string>0.1.0</string>
+  <key>CFBundleVersion</key>
+  <string>1</string>
+  <key>CFBundleIconFile</key>
+  <string>AppIcon</string>
+  <key>LSMinimumSystemVersion</key>
+  <string>14.0</string>
+  <key>LSUIElement</key>
+  <true/>
+  <key>NSMicrophoneUsageDescription</key>
+  <string>A.E.G.I.S. uses the microphone for push-to-talk and the on-device wake phrase.</string>
+  <key>NSSpeechRecognitionUsageDescription</key>
+  <string>A.E.G.I.S. hears the wake phrase and transcribes push-to-talk on this Mac. Audio is not uploaded.</string>
+  <key>NSAppleEventsUsageDescription</key>
+  <string>A.E.G.I.S. uses System Events only as a fallback for clicks and typing you have approved.</string>
+  <key>NSScreenCaptureUsageDescription</key>
+  <string>A.E.G.I.S. records the screen so it can see the window you asked about. Capture stays off until you allow Screen Recording for this app.</string>
+  <key>NSHighResolutionCapable</key>
+  <true/>
+</dict>
+</plist>

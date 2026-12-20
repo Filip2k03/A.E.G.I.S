@@ -1,0 +1,16 @@
+[workspace]
+resolver = "2"
+members = ["crates/aegis-core", "crates/aegis", "crates/aegis-panel"]
+
+[workspace.package]
+version = "0.2.0"
+edition = "2021"
+license = "MIT"
+publish = false
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+opt-level = "z"
+strip = true
+panic = "abort"
